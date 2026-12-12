@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- [Document opt-in Consumer configuration viewing through `configView.memberOnly.consumer.envs` (empty by default), denied-read HTTP 403 responses, and Namespace list filtering. Configuring only `configView.memberOnly.envs` preserves existing Consumer reads after upgrade; existing release and instance permissions still apply](https://github.com/apolloconfig/apollo-openapi/pull/44).
+
+### Fixed
+
+- Keep `ExceptionResponse.timestamp` as a string matching Portal's local timestamp without a timezone offset, so generated clients can decode authorization failures.
+
 ## [0.3.14] - 2026-11-16
 
 ### Added

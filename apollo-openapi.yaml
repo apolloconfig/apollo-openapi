@@ -14,6 +14,30 @@ info:
       <li><b>Token 权限</b>：按应用/环境/命名空间授予，建议不同用途分别创建。</li>
     </ol>
 
+    <h3>Consumer Token 配置查看权限</h3>
+    <p>Consumer 配置查看限制通过独立的环境列表 <code>configView.memberOnly.consumer.envs</code> 主动启用，默认为空。
+    仅配置 Portal 用户的 <code>configView.memberOnly.envs</code> 时，升级不会改变已有 Consumer 的读取行为。
+    启用前应先为需要读取私有 Namespace 的 Consumer 补充目标应用管理员权限或目标 Namespace 的修改/发布权限，
+    其中 Namespace 权限也可由目标 Cluster 的授权提供。公共 Namespace 和不在 Consumer 环境列表中的环境不增加此项限制。</p>
+    <p>启用环境内，未获授权的私有 Namespace 单资源读取（含配置项分页列表）返回 HTTP 403。
+    配置 diff 在加载配置前检查源 Namespace 和每个比较目标，任一无权限即返回 403。
+    Namespace 集合和公共 Namespace 使用实例列表过滤不可读的条目；使用实例列表在过滤后分页。
+    灰度分支及其配置项、规则按所属父 Namespace 校验权限，父 Cluster 授权同样适用。</p>
+    <p>Release 和实例查询继续要求原有的 Consumer 发布权限；即使 Consumer 环境列表为空、环境未启用或 Namespace 为公共，
+    此要求也不会被免除。用户访问 Token 继续同时受用户权限与 Token scope 限制。</p>
+    <p>Consumer configuration viewing is opt-in through <code>configView.memberOnly.consumer.envs</code>,
+    an environment list that defaults to empty. Configuring only the Portal user setting
+    <code>configView.memberOnly.envs</code> preserves existing Consumer reads after upgrade.
+    Before enabling an environment, grant application administration or Namespace modify/release permission
+    to Consumers that need private configuration; grants on the target Cluster also apply.
+    Public Namespaces and environments outside the Consumer list receive no additional viewing restriction.
+    Unauthorized single-resource reads, including paginated item reads, return HTTP 403 in enabled environments.
+    Configuration diffs check the source and every target before loading values and return 403 if any is unreadable.
+    Namespace collections filter unreadable entries; public Namespace usage instances are filtered before pagination.
+    Gray branches, their items and rules use their parent Namespace and Cluster permissions.
+    Existing Consumer release-permission checks for release and instance queries still apply in all environments,
+    including public Namespaces. User-token permissions and scopes remain in effect.</p>
+
     <h3>使用示例</h3>
     <pre><code class="language-bash">curl -X GET "http://localhost:8070/openapi/v1/apps" \
     -H "Authorization: your_token_here"</code></pre>
@@ -540,7 +564,9 @@ paths:
       summary: 获取单个配置项 (original openapi)
       operationId: getItem
       deprecated: false
-      description: GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/items/{key}
+      description: |
+        GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/items/{key}
+        Consumer Token 仅在 configView.memberOnly.consumer.envs 主动启用的环境中读取私有 Namespace 时，需要目标应用管理员权限或目标 Namespace 的修改/发布权限（含目标 Cluster 授权），否则返回 HTTP 403。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
       tags:
         - Item Management
       parameters:
@@ -593,6 +619,12 @@ paths:
           headers: {}
         '404':
           description: '配置项不存在'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '403':
+          description: 配置查看权限不足
           content:
             application/json:
               schema:
@@ -729,7 +761,9 @@ paths:
       summary: 获取命名空间下的配置项列表 (original openapi)
       operationId: findItemsByNamespace
       deprecated: false
-      description: 获取指定命名空间的配置项列表，支持分页
+      description: |
+        获取指定命名空间的配置项列表，支持分页
+        Consumer Token 仅在 configView.memberOnly.consumer.envs 主动启用的环境中读取私有 Namespace 时，需要目标应用管理员权限或目标 Namespace 的修改/发布权限（含目标 Cluster 授权），否则返回 HTTP 403。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
       tags:
         - Item Management
       parameters:
@@ -812,6 +846,12 @@ paths:
           headers: {}
         '404':
           description: '命名空间不存在'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '403':
+          description: 配置查看权限不足
           content:
             application/json:
               schema:
@@ -1159,7 +1199,9 @@ paths:
       summary: 通过查询参数获取配置项（支持编码的key） (original openapi)
       operationId: getItemByEncodedKey
       deprecated: false
-      description: GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/encodedItems/{key}
+      description: |
+        GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/encodedItems/{key}
+        Consumer Token 仅在 configView.memberOnly.consumer.envs 主动启用的环境中读取私有 Namespace 时，需要目标应用管理员权限或目标 Namespace 的修改/发布权限（含目标 Cluster 授权），否则返回 HTTP 403。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
       tags:
         - Item Management
       parameters:
@@ -1212,6 +1254,12 @@ paths:
           headers: {}
         '404':
           description: '配置项不存在'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '403':
+          description: 配置查看权限不足
           content:
             application/json:
               schema:
@@ -1349,9 +1397,11 @@ paths:
       summary: 获取分支下的配置项 (new added)
       operationId: findBranchItems
       deprecated: false
-      description: >-
+      description: |
         GET
         /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/branches/{branchName}/items:
+        Consumer Token 仅在 configView.memberOnly.consumer.envs 主动启用的环境中读取私有 Namespace 时，需要目标应用管理员权限或目标 Namespace 的修改/发布权限（含目标 Cluster 授权），否则返回 HTTP 403。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
+        按所属父 Namespace 的查看权限校验，父 Cluster 的修改/发布授权同样适用；分支必须属于请求指定的父 Namespace 和 Cluster。
       tags:
         - Item Management
       parameters:
@@ -1412,8 +1462,20 @@ paths:
                   value: 'verbose'
                   comment: '测试调试级别'
           headers: {}
+        '400':
+          description: 分支名称与请求指定的父 Namespace 和 Cluster 下的分支不匹配
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '403':
+          description: 配置查看权限不足
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
         '404':
-          description: '分支不存在'
+          description: 请求指定的父 Namespace 和 Cluster 下不存在分支
           content:
             application/json:
               schema:
@@ -1423,9 +1485,11 @@ paths:
       summary: 对比命名空间配置差异 (new added)
       operationId: compareItems
       deprecated: false
-      description: >-
+      description: |
         POST
         /apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/items/diff
+        Consumer Token 仅在 configView.memberOnly.consumer.envs 主动启用的环境中读取私有 Namespace 时，需要目标应用管理员权限或目标 Namespace 的修改/发布权限（含目标 Cluster 授权），否则返回 HTTP 403。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
+        对源 Namespace 和所有比较目标 Namespace 均执行查看权限校验。
       tags:
         - Item Management
       parameters:
@@ -1525,6 +1589,12 @@ paths:
                         lineNum: 0
                   extInfo: ''
           headers: {}
+        '403':
+          description: 配置查看权限不足
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
   /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/items/synchronize:
     post:
       summary: 同步配置项到多个命名空间 (new added)
@@ -1936,7 +2006,9 @@ paths:
       summary: 获取最新活跃发布 (original openapi)
       operationId: loadLatestActiveRelease
       deprecated: false
-      description: '查询命名空间最新活跃发布'
+      description: |
+        '查询命名空间最新活跃发布'
+        Consumer Token 继续要求目标 Namespace 的发布权限，否则返回 HTTP 403。该要求独立于 configView.memberOnly.consumer.envs；环境列表为空、环境未启用或 Namespace 为公共时仍适用。
       tags:
         - Release Management
       parameters:
@@ -1990,6 +2062,12 @@ paths:
           headers: {}
         '404':
           description: '未找到活跃发布'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '403':
+          description: Consumer Token 缺少目标 Namespace 的发布权限
           content:
             application/json:
               schema:
@@ -2269,7 +2347,9 @@ paths:
       summary: 获取发布详情 (new added)
       operationId: getReleaseById
       deprecated: false
-      description: GET /openapi/v1/envs/{env}/releases/{releaseId}
+      description: |
+        GET /openapi/v1/envs/{env}/releases/{releaseId}
+        Consumer Token 继续要求目标 Namespace 的发布权限，否则返回 HTTP 403。该要求独立于 configView.memberOnly.consumer.envs；环境列表为空、环境未启用或 Namespace 为公共时仍适用。
       tags:
         - Release Management
       parameters:
@@ -2307,14 +2387,20 @@ paths:
                   '': ''
                 comment: ''
           headers: {}
+        '403':
+          description: Consumer Token 缺少目标 Namespace 的发布权限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
   /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/releases/active:
     get:
       summary: 获取活跃发布（分页） (new added)
       operationId: findActiveReleases
       deprecated: false
-      description: >-
-        GET
-        /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/releases/active
+      description: |
+        GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/releases/active
+        Consumer Token 继续要求目标 Namespace 的发布权限，否则返回 HTTP 403。该要求独立于 configView.memberOnly.consumer.envs；环境列表为空、环境未启用或 Namespace 为公共时仍适用。
       tags:
         - Release Management
       parameters:
@@ -2379,12 +2465,21 @@ paths:
                     '': ''
                   comment: ''
           headers: {}
+        '403':
+          description: Consumer Token 缺少目标 Namespace 的发布权限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
   /openapi/v1/envs/{env}/releases/comparison:
     get:
       tags:
         - Release Management
       summary: Compare two releases
-      description: Get the configuration differences between two releases.
+      description: |
+        Get the configuration differences between two releases.
+        Consumer Token 继续要求目标 Namespace 的发布权限，否则返回 HTTP 403。该要求独立于 configView.memberOnly.consumer.envs；环境列表为空、环境未启用或 Namespace 为公共时仍适用。
+        分别校验两个实际发布记录所属 Namespace 的发布权限；releaseId 为 0 的空比较基准不对应资源。
       operationId: compareRelease
       parameters:
         - name: env
@@ -2414,12 +2509,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OpenReleaseDiffDTO'
+        '403':
+          description: Consumer Token 缺少目标 Namespace 的发布权限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
   /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/instances:
     get:
       summary: 获取命名空间下的实例数量 (original openapi)
       operationId: getInstanceCountByNamespace
       deprecated: false
-      description: GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/instances
+      description: |
+        GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/instances
+        Consumer Token 继续要求目标 Namespace 的发布权限，否则返回 HTTP 403。该要求独立于 configView.memberOnly.consumer.envs；环境列表为空、环境未启用或 Namespace 为公共时仍适用。
       tags:
         - Instance Management
       parameters:
@@ -2454,12 +2557,20 @@ paths:
               schema:
                 type: integer
           headers: {}
+        '403':
+          description: Consumer Token 缺少目标 Namespace 的发布权限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
   /openapi/v1/envs/{env}/instances/by-release:
     get:
       summary: 根据发布版本查询实例（支持分页） (new added)
       operationId: getByRelease
       deprecated: false
-      description: GET /openapi/v1/envs/{env}/instances/by-release
+      description: |
+        GET /openapi/v1/envs/{env}/instances/by-release
+        Consumer Token 继续要求目标 Namespace 的发布权限，否则返回 HTTP 403。该要求独立于 configView.memberOnly.consumer.envs；环境列表为空、环境未启用或 Namespace 为公共时仍适用。
       tags:
         - Instance Management
       parameters:
@@ -2525,11 +2636,20 @@ paths:
                         dataChangeLastModifiedTime: ''
                     dataChangeCreatedTime: ''
           headers: {}
+        '403':
+          description: Consumer Token 缺少目标 Namespace 的发布权限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
   /openapi/v1/envs/{env}/instances/by-namespace:
     get:
       summary: 根据namespaceName查询实例（new added）
       operationId: getByNamespace
       deprecated: false
+      description: |
+        GET /openapi/v1/envs/{env}/instances/by-namespace
+        Consumer Token 继续要求目标 Namespace 的发布权限，否则返回 HTTP 403。该要求独立于 configView.memberOnly.consumer.envs；环境列表为空、环境未启用或 Namespace 为公共时仍适用。
       tags:
         - Instance Management
       parameters:
@@ -2614,10 +2734,18 @@ paths:
                         dataChangeLastModifiedTime: ''
                     dataChangeCreatedTime: ''
           headers: {}
+        '403':
+          description: Consumer Token 缺少目标 Namespace 的发布权限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
   /openapi/v1/envs/{env}/instances/by-namespace-and-releases-not-in: # avoidng confliction with other server endpoint
     get:
       summary: 查询不在指定发布版本中的实例 (new added)
       operationId: getByReleasesAndNamespaceNotIn
+      description: |
+        Consumer Token 继续要求目标 Namespace 的发布权限，否则返回 HTTP 403。该要求独立于 configView.memberOnly.consumer.envs；环境列表为空、环境未启用或 Namespace 为公共时仍适用。
       deprecated: false
       tags:
         - Instance Management
@@ -2685,6 +2813,12 @@ paths:
                       dataChangeLastModifiedTime: ''
                   dataChangeCreatedTime: ''
           headers: {}
+        '403':
+          description: Consumer Token 缺少目标 Namespace 的发布权限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
   /openapi/v1/namespaces:
     post:
       summary: 创建Namespace (new added)
@@ -2875,7 +3009,9 @@ paths:
       summary: 获取指定集群下的所有Namespace (original openapi)
       operationId: findNamespaces
       deprecated: false
-      description: GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces
+      description: |
+        GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces
+        Consumer Token 的结果列表仅在 configView.memberOnly.consumer.envs 主动启用的环境中过滤无权限读取的私有 Namespace；公共 Namespace 和未启用环境不增加此项限制。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
       tags:
         - Namespace Management
       parameters:
@@ -2947,7 +3083,9 @@ paths:
       summary: 获取指定的Namespace (original openapi)
       operationId: findNamespace
       deprecated: false
-      description: GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}
+      description: |
+        GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}
+        Consumer Token 仅在 configView.memberOnly.consumer.envs 主动启用的环境中读取私有 Namespace 时，需要目标应用管理员权限或目标 Namespace 的修改/发布权限（含目标 Cluster 授权），否则返回 HTTP 403。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
       tags:
         - Namespace Management
       parameters:
@@ -3018,14 +3156,21 @@ paths:
                     value: ''
                     comment: ''
           headers: {}
+        '403':
+          description: 配置查看权限不足
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
   /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/associated-public-namespace:
     get:
       summary: 查询关联Namespace对应的公共Namespace详情 (new added)
       operationId: findPublicNamespaceForAssociatedNamespace
       deprecated: false
-      description: >-
+      description: |
         GET
         /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/associated-public-namespace
+        Consumer Token 仅在 configView.memberOnly.consumer.envs 主动启用的环境中读取私有 Namespace 时，需要目标应用管理员权限或目标 Namespace 的修改/发布权限（含目标 Cluster 授权），否则返回 HTTP 403。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
       tags:
         - Namespace Management
       parameters:
@@ -3087,12 +3232,20 @@ paths:
                   - key: 'k2'
                     value: 'v2'
           headers: {}
+        '403':
+          description: 配置查看权限不足
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
   /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/lock:
     get:
       summary: 获取Namespace的锁状态 (original openapi)
       operationId: getNamespaceLock
       deprecated: false
-      description: GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/lock
+      description: |
+        GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/lock
+        Consumer Token 仅在 configView.memberOnly.consumer.envs 主动启用的环境中读取私有 Namespace 时，需要目标应用管理员权限或目标 Namespace 的修改/发布权限（含目标 Cluster 授权），否则返回 HTTP 403。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
       tags:
         - Namespace Lock Management
       parameters:
@@ -3132,6 +3285,12 @@ paths:
                 isLocked: false
                 lockedBy: ''
           headers: {}
+        '403':
+          description: 配置查看权限不足
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
   /openapi/v1/appnamespaces:
     get:
       summary: 获取所有公共AppNamespace (new added)
@@ -3285,7 +3444,10 @@ paths:
       summary: 获取公共AppNamespace的所有实例 (new added)
       operationId: getPublicAppNamespaceInstances
       deprecated: false
-      description: GET /openapi/v1/envs/{env}/appnamespaces/{publicNamespaceName}/instances
+      description: |
+        GET /openapi/v1/envs/{env}/appnamespaces/{publicNamespaceName}/instances
+        Consumer Token 的结果列表仅在 configView.memberOnly.consumer.envs 主动启用的环境中过滤无权限读取的私有 Namespace；公共 Namespace 和未启用环境不增加此项限制。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
+        查看限制生效时，先过滤不可读的 Namespace，再对可读结果分页；被过滤条目不占用返回页的位置。未受限制的 Consumer 请求直接使用所请求的页。滚动升级期间，尚未升级的 AdminService 只支持在所请求的页内过滤。
       tags:
         - AppNamespace Management
       parameters:
@@ -3350,9 +3512,10 @@ paths:
       summary: 查询namespace使用情况(new added)
       operationId: findNamespaceUsage
       deprecated: false
-      description: >-
+      description: |
         GET
         /openapi/v1/apps/{appId}/envs/{env}/clusters/{clusterName}/namespaces/{namespaceName}/usage
+        Consumer Token 仅在 configView.memberOnly.consumer.envs 主动启用的环境中读取私有 Namespace 时，需要目标应用管理员权限或目标 Namespace 的修改/发布权限（含目标 Cluster 授权），否则返回 HTTP 403。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
       tags:
         - Namespace Management
       parameters:
@@ -3390,6 +3553,12 @@ paths:
                 items:
                   $ref: '#/components/schemas/OpenNamespaceUsageDTO'
           headers: {}
+        '403':
+          description: 配置查看权限不足
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
   /openapi/v1/apps/{appId}/envs/{env}/clusters/{clusterName}/missing-namespaces:
     get:
       summary: 查找缺失的Namespace (new added)
@@ -3549,7 +3718,10 @@ paths:
       summary: 获取命名空间分支信息 (original openapi)
       operationId: findBranch
       deprecated: false
-      description: GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/branches
+      description: |
+        GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/branches
+        Consumer Token 仅在 configView.memberOnly.consumer.envs 主动启用的环境中读取私有 Namespace 时，需要目标应用管理员权限或目标 Namespace 的修改/发布权限（含目标 Cluster 授权），否则返回 HTTP 403。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
+        按所属父 Namespace 的查看权限校验，父 Cluster 的修改/发布授权同样适用；分支必须属于请求指定的父 Namespace 和 Cluster。
       tags:
         - Namespace Branch Management
       parameters:
@@ -3622,6 +3794,12 @@ paths:
           headers: {}
         '404':
           description: '分支不存在'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '403':
+          description: 配置查看权限不足
           content:
             application/json:
               schema:
@@ -3824,7 +4002,9 @@ paths:
       summary: 获取分支灰度发布规则 (original openapi)
       operationId: getBranchGrayRules
       deprecated: false
-      description: GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/branches/{branchName}/rules
+      description: |
+        GET /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/branches/{branchName}/rules
+        Consumer Token 仅在 configView.memberOnly.consumer.envs 主动启用的环境中读取私有 Namespace 时，需要目标应用管理员权限或目标 Namespace 的修改/发布权限（含目标 Cluster 授权），否则返回 HTTP 403。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
       tags:
         - Namespace Branch Management
       parameters:
@@ -3881,6 +4061,12 @@ paths:
                     clientLabelList:
                       - ''
           headers: {}
+        '403':
+          description: 配置查看权限不足
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
     put:
       summary: 更新分支灰度发布规则 (original openapi)
       operationId: updateBranchRules
@@ -7706,15 +7892,14 @@ components:
           description: 错误信息
         timestamp:
           type: string
-          format: date-time
-          description: 时间戳
+          description: Portal 返回的 ISO_LOCAL_DATE_TIME 本地时间字符串，不包含时区偏移，可包含小数秒。保留原始字符串，不推断时区。
         exception:
           type: string
           description: 错误类名
       example:
         status: 404
         message: "Resource not found"
-        timestamp: "2025-09-29T12:34:56Z"
+        timestamp: "2025-09-29T12:34:56.123"
         exception: "NotFoundException"
     OpenPermissionConditionDTO:
       type: object

@@ -1,0 +1,1 @@
+{"exception":"org.springframework.security.access.AccessDeniedException","message":"Consumer has no permission to view this Namespace","status":403,"timestamp":"2026-11-23T15:38:49.861482"}

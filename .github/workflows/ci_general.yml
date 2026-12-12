@@ -48,3 +48,4 @@ jobs:
       - run: python -m pip install pyyaml
       - run: python -m unittest discover tests
       - run: ./generate.sh --verify
+      - run: mvn -B -f tests/java/pom.xml test
