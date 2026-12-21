@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - [Document opt-in Consumer configuration viewing through `configView.memberOnly.consumer.envs` (empty by default), denied-read HTTP 403 responses, and Namespace list filtering. Configuring only `configView.memberOnly.envs` preserves existing Consumer reads after upgrade; existing release and instance permissions still apply](https://github.com/apolloconfig/apollo-openapi/pull/44).
+- Document Consumer result filtering for `findAppNamespaceUsage` and that User Token scopes always apply to public Namespace instance queries ([#46](https://github.com/apolloconfig/apollo-openapi/pull/46)).
 
 ### Fixed
 
