@@ -2850,7 +2850,9 @@ paths:
       summary: 查询appnamespace使用情况(new added)
       operationId: findAppNamespaceUsage
       deprecated: false
-      description: GET /openapi/v1/apps/{appId}/appnamespaces/{namespaceName}/usage
+      description: |
+        GET /openapi/v1/apps/{appId}/appnamespaces/{namespaceName}/usage
+        Consumer Token 的结果按每条记录所属的环境和 Cluster 过滤，与单 Cluster 的 Namespace 使用情况查询使用相同的读取权限。仅对 configView.memberOnly.consumer.envs 启用环境中的私有 Namespace 应用此限制；无权限的记录不在返回列表中。
       tags:
         - AppNamespace Management
       parameters:
@@ -3448,6 +3450,7 @@ paths:
         GET /openapi/v1/envs/{env}/appnamespaces/{publicNamespaceName}/instances
         Consumer Token 的结果列表仅在 configView.memberOnly.consumer.envs 主动启用的环境中过滤无权限读取的私有 Namespace；公共 Namespace 和未启用环境不增加此项限制。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
         查看限制生效时，先过滤不可读的 Namespace，再对可读结果分页；被过滤条目不占用返回页的位置。未受限制的 Consumer 请求直接使用所请求的页。滚动升级期间，尚未升级的 AdminService 只支持在所请求的页内过滤。
+        User Token 的操作和资源 scope 始终适用，不受这两个环境配置开关影响。
       tags:
         - AppNamespace Management
       parameters:

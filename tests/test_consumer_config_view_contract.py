@@ -88,6 +88,18 @@ class ConsumerConfigViewContractTest(unittest.TestCase):
         self.assertIn("父 Namespace", self.operations[operation_id]["description"])
         self.assertIn("父 Cluster", self.operations[operation_id]["description"])
 
+  def test_app_namespace_usage_documents_consumer_result_filtering(self):
+    description = self.operations["findAppNamespaceUsage"]["description"]
+    self.assertIn(CONSUMER_ENVS, description)
+    self.assertIn("Consumer Token", description)
+    self.assertIn("过滤", description)
+    self.assertIn("私有 Namespace", description)
+
+  def test_public_namespace_instances_documents_user_token_scope(self):
+    description = self.operations["getPublicAppNamespaceInstances"]["description"]
+    self.assertIn("User Token", description)
+    self.assertIn("scope", description)
+
   def test_branch_items_distinguish_missing_branch_from_parent_mismatch(self):
     responses = self.operations["findBranchItems"]["responses"]
     for status, meaning in (("400", "不匹配"), ("404", "不存在分支")):
