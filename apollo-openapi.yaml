@@ -1401,7 +1401,7 @@ paths:
         GET
         /openapi/v1/envs/{env}/apps/{appId}/clusters/{clusterName}/namespaces/{namespaceName}/branches/{branchName}/items:
         Consumer Token 仅在 configView.memberOnly.consumer.envs 主动启用的环境中读取私有 Namespace 时，需要目标应用管理员权限或目标 Namespace 的修改/发布权限（含目标 Cluster 授权），否则返回 HTTP 403。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
-        按所属父 Namespace 的查看权限校验，父 Cluster 的修改/发布授权同样适用；分支必须属于请求指定的父 Namespace 和 Cluster。
+        分支必须属于请求指定的父 Namespace 和 Cluster，分支名称匹配不区分大小写。Consumer Token 使用父 Namespace 和父 Cluster 的查看权限。User Token 所属用户使用父 Namespace 和父 Cluster 的查看权限，并且令牌本身必须具备 config:read 和分支的资源 scope。Portal 会话使用分支的查看权限。
       tags:
         - Item Management
       parameters:
@@ -3449,8 +3449,8 @@ paths:
       description: |
         GET /openapi/v1/envs/{env}/appnamespaces/{publicNamespaceName}/instances
         Consumer Token 的结果列表仅在 configView.memberOnly.consumer.envs 主动启用的环境中过滤无权限读取的私有 Namespace；公共 Namespace 和未启用环境不增加此项限制。该环境列表默认为空；仅配置 configView.memberOnly.envs 不会启用 Consumer 查看限制。
-        查看限制生效时，先过滤不可读的 Namespace，再对可读结果分页；被过滤条目不占用返回页的位置。未受限制的 Consumer 请求直接使用所请求的页。滚动升级期间，尚未升级的 AdminService 只支持在所请求的页内过滤。
-        User Token 的操作和资源 scope 始终适用，不受这两个环境配置开关影响。
+        查看限制生效时，先过滤不可读的 Namespace，再对可读结果分页；被过滤条目不占用返回页的位置。未受限制的 Consumer 请求直接使用所请求的页。滚动升级期间，如果首批请求由旧版 AdminService 响应，则只过滤所请求的页。游标分页开始后，后续批次仅使用支持游标的 AdminService；如果没有可响应的兼容实例，则返回可重试的 HTTP 503。
+        User Token 的操作和资源 scope 始终适用，不受这两个环境配置开关影响。缺少 config:read 的 User Token 直接收到空列表。
       tags:
         - AppNamespace Management
       parameters:
@@ -3510,6 +3510,12 @@ paths:
                       value: ''
                       comment: ''
           headers: {}
+        '503':
+          description: 游标分页期间没有可响应的兼容 AdminService 实例，可以重试请求
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
   /openapi/v1/apps/{appId}/envs/{env}/clusters/{clusterName}/namespaces/{namespaceName}/usage:
     get:
       summary: 查询namespace使用情况(new added)
