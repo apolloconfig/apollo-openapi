@@ -100,6 +100,11 @@ class ConsumerConfigViewContractTest(unittest.TestCase):
     self.assertIn("User Token", description)
     self.assertIn("scope", description)
 
+  def test_retryable_503_response_has_no_body_contract(self):
+    response = self.operations["getPublicAppNamespaceInstances"]["responses"]["503"]
+    self.assertIn("重试", response["description"])
+    self.assertNotIn("content", response)
+
   def test_branch_items_distinguish_missing_branch_from_parent_mismatch(self):
     responses = self.operations["findBranchItems"]["responses"]
     for status, meaning in (("400", "不匹配"), ("404", "不存在分支")):

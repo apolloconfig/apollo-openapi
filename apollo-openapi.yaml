@@ -3512,10 +3512,6 @@ paths:
           headers: {}
         '503':
           description: 游标分页期间没有可响应的兼容 AdminService 实例，可以重试请求
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExceptionResponse'
   /openapi/v1/apps/{appId}/envs/{env}/clusters/{clusterName}/namespaces/{namespaceName}/usage:
     get:
       summary: 查询namespace使用情况(new added)
