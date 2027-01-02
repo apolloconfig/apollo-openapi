@@ -43,6 +43,9 @@ info:
     -H "Authorization: your_token_here"</code></pre>
 
   version: 0.3.14
+  license:
+    name: Apache 2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
 security:
   - ApiKeyAuth: []
 tags:

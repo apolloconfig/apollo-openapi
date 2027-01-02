@@ -33,3 +33,7 @@ To verify the spec can still generate the Portal OpenAPI surface:
 
 The generated files are written under `build/generated/` and are intentionally
 ignored by git.
+
+## License
+
+This project is licensed under the [Apache License, Version 2.0](LICENSE).

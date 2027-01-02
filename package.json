@@ -1,6 +1,7 @@
 {
   "name": "apollo-openapi-docs",
   "private": true,
+  "license": "Apache-2.0",
   "description": "Build tooling for the Apollo OpenAPI reference documentation site",
   "scripts": {
     "docs:build": "./scripts/build-docs.sh"
